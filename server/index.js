@@ -61,12 +61,16 @@ app.use((err, req, res, next) => {
   res.status(status).json({ error: message });
 });
 
+// Open the port right away so the host (Render) detects the service,
+// then connect to the database. /api/health reports db: false until connected.
+app.listen(PORT, '0.0.0.0', () => console.log(`Primo Pizza Hut running on port ${PORT}`));
+
+console.log('Connecting to MongoDB...');
 mongoose
-  .connect(process.env.MONGODB_URI)
+  .connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 20000 })
   .then(async () => {
     console.log('Connected to MongoDB');
     await bootstrap();
-    app.listen(PORT, () => console.log(`Primo Pizza Hut running on http://localhost:${PORT}`));
   })
   .catch((err) => {
     console.error('Could not connect to MongoDB:', err.message);
