@@ -16,6 +16,7 @@ const menuItemSchema = new mongoose.Schema(
     name: { type: String, required: true, trim: true, maxlength: 80 },
     category: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', required: true, index: true },
     description: { type: String, trim: true, maxlength: 300, default: '' },
+    image: { type: String, trim: true, maxlength: 40, default: '' }, // key from FOOD_IMAGES, '' = no photo
     variants: { type: [variantSchema], validate: (v) => v.length > 0 },
     active: { type: Boolean, default: true },
     sortOrder: { type: Number, default: 0 },

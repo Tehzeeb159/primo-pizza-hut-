@@ -34,4 +34,20 @@ export const DEFAULT_CATEGORIES = [
   'Golden Deal',
 ];
 
-export const PIZZA_SIZES = ['Small', 'Medium', 'Large', 'Family'];
+export const PIZZA_SIZES = ['Small 8"', 'Medium 11"', 'Large 14"', 'Family 16"'];
+
+// Food photos in client/public/food/<key>.jpg (credits in client/public/food/CREDITS.txt)
+export const FOOD_IMAGES = [
+  { key: 'pizza', label: 'Pizza' },
+  { key: 'pizza-special', label: 'Pizza (special)' },
+  { key: 'burger', label: 'Burger' },
+  { key: 'roll', label: 'Paratha / Roll' },
+  { key: 'shawarma', label: 'Shawarma' },
+  { key: 'wings', label: 'Hot Wings' },
+  { key: 'crispy', label: 'Crispy Chicken' },
+  { key: 'oven-wings', label: 'Oven Baked Wings' },
+  { key: 'nuggets', label: 'Nuggets' },
+  { key: 'fries', label: 'Fries' },
+  { key: 'pasta', label: 'Pasta' },
+  { key: 'cake', label: 'Cake' },
+];

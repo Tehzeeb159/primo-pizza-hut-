@@ -4,6 +4,9 @@ import Category from '../models/Category.js';
 import MenuItem from '../models/MenuItem.js';
 import { adminOnly } from '../middleware/auth.js';
 import { badRequest, bool, HttpError, integer, money, text } from '../lib/validate.js';
+import { FOOD_IMAGES } from '../lib/constants.js';
+
+const IMAGE_KEYS = new Set(FOOD_IMAGES.map((i) => i.key));
 
 const router = Router();
 
@@ -17,7 +20,7 @@ router.get('/', async (req, res) => {
     Category.find().sort({ sortOrder: 1, name: 1 }).lean(),
     MenuItem.find().sort({ sortOrder: 1, name: 1 }).lean(),
   ]);
-  res.json({ categories, items });
+  res.json({ categories, items, images: FOOD_IMAGES });
 });
 
 // ---------- Categories (admin) ----------
@@ -51,6 +54,12 @@ router.delete('/categories/:id', adminOnly, async (req, res) => {
 });
 
 // ---------- Menu items (admin) ----------
+function readImage(value) {
+  if (value === undefined || value === null || value === '') return '';
+  if (!IMAGE_KEYS.has(value)) throw badRequest('Choose a valid picture');
+  return value;
+}
+
 async function readItem(body) {
   const category = checkId(body.category);
   if (!(await Category.exists({ _id: category }))) throw badRequest('Choose a valid category');
@@ -74,6 +83,7 @@ async function readItem(body) {
     name: text(body.name, 'Item name', { max: 80 }),
     category,
     description: text(body.description, 'Description', { max: 300, required: false }),
+    image: readImage(body.image),
     variants,
     active: body.active === undefined ? true : bool(body.active),
     sortOrder: body.sortOrder === undefined ? 0 : integer(body.sortOrder, 'Sort order', { min: 0, max: 9999 }),

@@ -4,6 +4,7 @@ import { useAuth } from '../App.jsx';
 import Modal from '../components/Modal.jsx';
 import Receipt from '../components/Receipt.jsx';
 import Icon from '../components/Icon.jsx';
+import FoodImage, { PHOTO_CREDITS_URL } from '../components/FoodImage.jsx';
 import { newRequestId, pkr } from '../format.js';
 
 const unitPrice = (variant, pricing) =>
@@ -129,13 +130,17 @@ export default function NewOrder() {
           <div className="product-grid">
             {visibleItems.map((item) =>
               item.variants.length === 1 ? (
-                <button key={item._id} className="product" onClick={() => add(item, item.variants[0])}>
+                <button key={item._id} className={`product ${item.image ? 'has-img' : ''}`} onClick={() => add(item, item.variants[0])}>
+                  <FoodImage image={item.image} />
                   <span className="product-name">{item.name}</span>
+                  {item.description && <span className="product-desc">{item.description}</span>}
                   <PriceTag variant={item.variants[0]} pricing={pricing} />
                 </button>
               ) : (
-                <div key={item._id} className="product multi">
+                <div key={item._id} className={`product multi ${item.image ? 'has-img' : ''}`}>
+                  <FoodImage image={item.image} />
                   <span className="product-name">{item.name}</span>
+                  {item.description && <span className="product-desc">{item.description}</span>}
                   <div className="sizes">
                     {item.variants.map((v) => (
                       <button key={v._id} className="size-btn" onClick={() => add(item, v)}>
@@ -149,6 +154,7 @@ export default function NewOrder() {
             )}
           </div>
         )}
+        {menu.items.some((i) => i.image) && <a className="photo-credits" href={PHOTO_CREDITS_URL} target="_blank" rel="noreferrer">Photo credits</a>}
       </div>
 
       <aside className="pos-cart card" ref={cartRef}>

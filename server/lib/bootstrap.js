@@ -21,6 +21,7 @@ export async function bootstrap() {
       name: m.name,
       category: cats.get(m.category),
       description: m.description || '',
+      image: m.image || '',
       sortOrder: i + 1,
       variants: m.variants.map((v) => ({ label: v.label || 'Regular', price: v.price, memberPrice: v.memberPrice ?? null, cost: null })),
     }));

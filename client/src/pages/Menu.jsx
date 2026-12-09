@@ -3,8 +3,9 @@ import { useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import Modal from '../components/Modal.jsx';
 import { pkr } from '../format.js';
+import FoodImage, { PHOTO_CREDITS_URL } from '../components/FoodImage.jsx';
 
-const PIZZA_SIZES = ['Small', 'Medium', 'Large', 'Family'];
+const PIZZA_SIZES = ['Small 8"', 'Medium 11"', 'Large 14"', 'Family 16"'];
 const blankVariant = (label = 'Regular') => ({ label, price: '', memberPrice: '', cost: '' });
 const numOrEmpty = (v) => (v === null || v === undefined ? '' : String(v));
 const missingCost = (item) => item.variants.some((v) => v.cost === null || v.cost === undefined);
@@ -41,7 +42,7 @@ export default function Menu() {
         </div>
         <div className="btn-row">
           <button className="btn btn-light" onClick={() => setShowCats(true)}>Categories</button>
-          <button className="btn btn-primary" onClick={() => setEditing({ name: '', category: catFilter || menu.categories[0]?._id || '', description: '', active: true, variants: [blankVariant()] })}>+ Add item</button>
+          <button className="btn btn-primary" onClick={() => setEditing({ name: '', category: catFilter || menu.categories[0]?._id || '', description: '', image: '', active: true, variants: [blankVariant()] })}>+ Add item</button>
         </div>
       </div>
 
@@ -73,8 +74,13 @@ export default function Menu() {
                     <tr key={v._id} className={!item.active ? 'cancelled' : ''}>
                       {i === 0 && (
                         <td rowSpan={item.variants.length}>
-                          <b>{item.name}</b>{!item.active && <span className="tag">Hidden</span>}
-                          {item.description && <div className="muted small">{item.description}</div>}
+                          <div className="menu-item-cell">
+                            <FoodImage image={item.image} className="food-thumb" />
+                            <div>
+                              <b>{item.name}</b>{!item.active && <span className="tag">Hidden</span>}
+                              {item.description && <div className="muted small">{item.description}</div>}
+                            </div>
+                          </div>
                         </td>
                       )}
                       {i === 0 && <td rowSpan={item.variants.length}>{catName.get(item.category)}</td>}
@@ -93,15 +99,18 @@ export default function Menu() {
         )}
       </section>
 
-      {editing && <ItemEditor item={editing} categories={menu.categories} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />}
+      <p className="muted small"><a href={PHOTO_CREDITS_URL} target="_blank" rel="noreferrer">Photo credits</a></p>
+
+      {editing && <ItemEditor item={editing} categories={menu.categories} images={menu.images || []} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />}
       {showCats && <CategoryEditor categories={menu.categories} items={menu.items} onClose={() => setShowCats(false)} onChanged={load} />}
     </div>
   );
 }
 
-function ItemEditor({ item, categories, onClose, onSaved }) {
+function ItemEditor({ item, categories, images, onClose, onSaved }) {
   const [form, setForm] = useState({
     ...item,
+    image: item.image || '',
     variants: item.variants.map((v) => ({ ...v, price: numOrEmpty(v.price), memberPrice: numOrEmpty(v.memberPrice), cost: numOrEmpty(v.cost) })),
   });
   const [error, setError] = useState('');
@@ -120,7 +129,7 @@ function ItemEditor({ item, categories, onClose, onSaved }) {
     setBusy(true);
     setError('');
     const body = {
-      name: form.name, category: form.category, description: form.description, active: form.active,
+      name: form.name, category: form.category, description: form.description, image: form.image, active: form.active,
       variants: form.variants.map((v) => ({ _id: v._id, label: v.label, price: v.price, memberPrice: v.memberPrice === '' ? null : v.memberPrice, cost: v.cost === '' ? null : v.cost })),
     };
     try {
@@ -150,10 +159,19 @@ function ItemEditor({ item, categories, onClose, onSaved }) {
           </label>
         </div>
         <label>Description (optional)<input value={form.description} onChange={(e) => set('description', e.target.value)} maxLength={300} placeholder="e.g. 2 burgers + fries + 1.5L drink" /></label>
+        <div className="image-picker-row">
+          <label>Picture
+            <select value={form.image} onChange={(e) => set('image', e.target.value)}>
+              <option value="">No picture</option>
+              {images.map((i) => <option key={i.key} value={i.key}>{i.label}</option>)}
+            </select>
+          </label>
+          <FoodImage image={form.image} className="food-preview" />
+        </div>
 
         <div className="variants-head">
           <span className="label">Sizes and prices (PKR)</span>
-          <button type="button" className="link-btn" onClick={usePizzaSizes}>Use pizza sizes (Small / Medium / Large / Family)</button>
+          <button type="button" className="link-btn" onClick={usePizzaSizes}>Use pizza sizes (Small 8" / Medium 11" / Large 14" / Family 16")</button>
         </div>
         <div className="variants">
           <div className="variant-row head"><span>Size</span><span>Price (without card)</span><span>Card price</span><span>Cost price</span><span /></div>
