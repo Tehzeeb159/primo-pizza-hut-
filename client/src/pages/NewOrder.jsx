@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { api, notifyDataChanged } from '../api.js';
 import { useAuth } from '../App.jsx';
 import Modal from '../components/Modal.jsx';
-import Receipt from '../components/Receipt.jsx';
+import Receipt, { ORDER_TYPES } from '../components/Receipt.jsx';
 import Icon from '../components/Icon.jsx';
 import FoodImage, { PHOTO_CREDITS_URL } from '../components/FoodImage.jsx';
 import { newRequestId, pkr } from '../format.js';
@@ -21,6 +21,9 @@ export default function NewOrder() {
   const [discountValue, setDiscountValue] = useState('');
   const activeMethods = settings.paymentMethods.filter((m) => m.active);
   const [paymentMethod, setPaymentMethod] = useState(activeMethods[0]?.key || '');
+  const [orderType, setOrderType] = useState('service');
+  const [phone, setPhone] = useState('');
+  const [address, setAddress] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState(null);
@@ -60,6 +63,9 @@ export default function NewOrder() {
   const total = subtotal - discount;
   const itemCount = cart.reduce((s, l) => s + (Number(l.qty) || 0), 0);
   const invalidQty = cart.some((l) => !Number.isInteger(Number(l.qty)) || Number(l.qty) < 1 || Number(l.qty) > 999);
+  const isDelivery = orderType === 'delivery';
+  const phoneDigits = phone.replace(/[\s-]/g, '');
+  const phoneError = isDelivery && phoneDigits && !/^\+?\d{10,13}$/.test(phoneDigits) ? 'Enter a valid number, e.g. 0300 1234567' : '';
   const discountError = dv < 0 ? 'Discount cannot be negative' : discountType === 'percent' && dv > 100 ? 'Max 100%' : discount > subtotal ? 'Discount is more than the bill' : '';
 
   const submit = async () => {
@@ -68,6 +74,8 @@ export default function NewOrder() {
     if (invalidQty) return setError('Each quantity must be between 1 and 999');
     if (discountError) return setError(discountError);
     if (!paymentMethod) return setError('Choose a payment method');
+    if (isDelivery && !phoneDigits) return setError('Enter the customer phone number for delivery');
+    if (phoneError) return setError(phoneError);
     setSubmitting(true);
     setError('');
     try {
@@ -77,6 +85,9 @@ export default function NewOrder() {
           clientRequestId: requestId.current,
           pricing,
           paymentMethod,
+          orderType,
+          customerPhone: isDelivery ? phone : '',
+          deliveryAddress: isDelivery ? address : '',
           discountType,
           discountValue: dv,
           items: cart.map((l) => ({ menuItemId: l.item._id, variantId: l.variant._id, qty: Number(l.qty) })),
@@ -88,6 +99,9 @@ export default function NewOrder() {
       setDiscountValue('');
       setPricing('regular');
       setPaymentMethod(activeMethods[0]?.key || '');
+      setOrderType('service');
+      setPhone('');
+      setAddress('');
       notifyDataChanged();
     } catch (e) {
       // Keep the same request id: if the order was in fact saved, retrying will not save it twice.
@@ -185,6 +199,26 @@ export default function NewOrder() {
             ))}
           </ul>
         )}
+
+        <div className="cart-section">
+          <label className="label">Order type</label>
+          <div className="pay-buttons order-type">
+            {ORDER_TYPES.map((t) => (
+              <button key={t.key} className={orderType === t.key ? 'active' : ''} onClick={() => setOrderType(t.key)}>{t.label}</button>
+            ))}
+          </div>
+          {isDelivery && (
+            <div className="delivery-fields">
+              <label className="label" htmlFor="customer-phone">Customer phone number *</label>
+              <input id="customer-phone" type="tel" inputMode="tel" autoComplete="off" placeholder="0300 1234567" maxLength={20}
+                value={phone} onChange={(e) => setPhone(e.target.value.replace(/[^\d+\s-]/g, ''))} />
+              {phoneError && <div className="field-error">{phoneError}</div>}
+              <label className="label" htmlFor="delivery-address">Delivery address (optional)</label>
+              <input id="delivery-address" autoComplete="off" placeholder="House, street, area" maxLength={200}
+                value={address} onChange={(e) => setAddress(e.target.value)} />
+            </div>
+          )}
+        </div>
 
         <div className="cart-section">
           <label className="label">Discount</label>

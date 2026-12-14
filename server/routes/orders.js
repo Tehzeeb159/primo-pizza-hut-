@@ -8,6 +8,15 @@ import { nextSeq } from '../models/Counter.js';
 import { adminOnly } from '../middleware/auth.js';
 import { badRequest, HttpError, integer, money, oneOf, text } from '../lib/validate.js';
 import { isDateString, karachiDate, karachiHour } from '../lib/time.js';
+import { ORDER_TYPES } from '../lib/constants.js';
+
+// Accepts numbers like 0300 1234567, 0300-1234567 or +92 300 1234567. Stored without spaces or dashes.
+function phoneNumber(value) {
+  const raw = text(value, 'Customer phone number', { max: 20 });
+  const cleaned = raw.replace(/[\s-]/g, '');
+  if (!/^\+?\d{10,13}$/.test(cleaned)) throw badRequest('Enter a valid customer phone number, e.g. 0300 1234567');
+  return cleaned;
+}
 
 const router = Router();
 
@@ -25,6 +34,10 @@ router.post('/', async (req, res) => {
   if (pricing === 'member' && !settings.membershipEnabled) throw badRequest('Membership pricing is turned off');
   const activeMethods = settings.paymentMethods.filter((m) => m.active).map((m) => m.key);
   const paymentMethod = oneOf(b.paymentMethod, 'Payment method', activeMethods);
+  const orderType = oneOf(b.orderType || 'service', 'Order type', ORDER_TYPES);
+  const isDelivery = orderType === 'delivery';
+  const customerPhone = isDelivery ? phoneNumber(b.customerPhone) : '';
+  const deliveryAddress = isDelivery ? text(b.deliveryAddress, 'Delivery address', { max: 200, required: false }) : '';
 
   if (!Array.isArray(b.items) || b.items.length === 0) throw badRequest('Add at least one item to the order');
   if (b.items.length > 100) throw badRequest('Too many lines in one order');
@@ -75,6 +88,7 @@ router.post('/', async (req, res) => {
     const order = await Order.create({
       orderNo, clientRequestId, businessDate, hour: karachiHour(now), items, pricing,
       subtotal, discountType, discountValue, discount, total: subtotal - discount, paymentMethod,
+      orderType, customerPhone, deliveryAddress,
       note: text(b.note, 'Note', { max: 200, required: false }),
       cashier: req.user._id, cashierName: req.user.name,
     });
@@ -92,7 +106,14 @@ router.get('/', async (req, res) => {
   if (!isDateString(date)) throw badRequest('Invalid date');
   const filter = { businessDate: date };
   if (req.query.status) filter.status = oneOf(req.query.status, 'Status', ['completed', 'cancelled']);
-  if (req.query.q) filter.orderNo = { $regex: String(req.query.q).replace(/[^A-Za-z0-9-]/g, ''), $options: 'i' };
+  if (req.query.type) filter.orderType = oneOf(req.query.type, 'Order type', ORDER_TYPES);
+  if (req.query.q) {
+    // Search by order number, or by the customer's phone number (spaces and dashes ignored).
+    const q = String(req.query.q).replace(/[^A-Za-z0-9-]/g, '');
+    const digits = q.replace(/\D/g, '');
+    filter.$or = [{ orderNo: { $regex: q, $options: 'i' } }];
+    if (digits.length >= 3) filter.$or.push({ customerPhone: { $regex: digits } });
+  }
   const orders = await Order.find(filter).sort({ createdAt: -1 }).limit(500).lean();
   res.json({ orders });
 });

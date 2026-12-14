@@ -4,7 +4,7 @@ import { useAuth } from '../App.jsx';
 import { useAutoRefresh } from '../components/useAutoRefresh.js';
 import DatePicker from '../components/DatePicker.jsx';
 import Modal from '../components/Modal.jsx';
-import Receipt, { paymentLabel } from '../components/Receipt.jsx';
+import Receipt, { ORDER_TYPES, orderTypeLabel, paymentLabel } from '../components/Receipt.jsx';
 import Icon from '../components/Icon.jsx';
 import { fmtTime, pkr, todayPK } from '../format.js';
 
@@ -12,12 +12,13 @@ export default function Orders() {
   const { settings, isAdmin } = useAuth();
   const [date, setDate] = useState(todayPK());
   const [status, setStatus] = useState('');
+  const [type, setType] = useState('');
   const [q, setQ] = useState('');
   const [open, setOpen] = useState(null);
   const [cancelReason, setCancelReason] = useState('');
   const [msg, setMsg] = useState('');
 
-  const query = `/orders?date=${date}${status ? `&status=${status}` : ''}${q ? `&q=${encodeURIComponent(q)}` : ''}`;
+  const query = `/orders?date=${date}${status ? `&status=${status}` : ''}${type ? `&type=${type}` : ''}${q ? `&q=${encodeURIComponent(q)}` : ''}`;
   const { data, error, reload } = useAutoRefresh(() => api(query), query);
   const orders = data?.orders || [];
   const completed = orders.filter((o) => o.status === 'completed');
@@ -47,11 +48,15 @@ export default function Orders() {
       </div>
 
       <div className="toolbar">
-        <input className="search" placeholder="Search order number…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input className="search" placeholder="Search order number or phone…" value={q} onChange={(e) => setQ(e.target.value)} />
         <select value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="">All statuses</option>
           <option value="completed">Completed</option>
           <option value="cancelled">Cancelled</option>
+        </select>
+        <select value={type} onChange={(e) => setType(e.target.value)}>
+          <option value="">All types</option>
+          {ORDER_TYPES.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
         </select>
       </div>
 
@@ -61,13 +66,17 @@ export default function Orders() {
           <div className="table-wrap">
             <table className="table">
               <thead>
-                <tr><th>Order ID</th><th>Time</th><th>Items</th><th className="num">Total</th><th>Payment</th><th>Status</th><th className="hide-sm">Cashier</th><th /></tr>
+                <tr><th>Order ID</th><th>Time</th><th>Type</th><th>Items</th><th className="num">Total</th><th>Payment</th><th>Status</th><th className="hide-sm">Cashier</th><th /></tr>
               </thead>
               <tbody>
                 {orders.map((o) => (
                   <tr key={o._id} className={`clickable ${o.status === 'cancelled' ? 'cancelled' : ''}`} onClick={() => { setOpen(o); setMsg(''); }}>
                     <td><b>{o.orderNo}</b></td>
                     <td>{fmtTime(o.createdAt)}</td>
+                    <td>
+                      {orderTypeLabel(o.orderType) || '—'}
+                      {o.customerPhone && <div className="muted small">{o.customerPhone}</div>}
+                    </td>
                     <td className="items-cell">{o.items.map((l) => `${l.qty}× ${l.name}${l.size !== 'Regular' ? ` (${l.size})` : ''}`).join(', ')}</td>
                     <td className="num">{pkr(o.total)}</td>
                     <td>{paymentLabel(settings, o.paymentMethod)}</td>

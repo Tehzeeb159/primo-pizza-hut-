@@ -263,6 +263,11 @@ button.product:active { transform: scale(.98); }
 .pay-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .pay-buttons button { border: 1px solid #d4d4da; background: var(--white); padding: 11px; border-radius: 9px; font-weight: 700; }
 .pay-buttons button.active { background: var(--charcoal); border-color: var(--charcoal); color: var(--yellow); }
+.pay-buttons.order-type { grid-template-columns: repeat(3, 1fr); }
+.pay-buttons.order-type button { padding: 11px 4px; }
+.delivery-fields { display: grid; gap: 6px; margin-top: 10px; }
+.delivery-fields .label { margin-top: 4px; }
+.delivery-fields input { width: 100%; }
 .totals { display: grid; grid-template-columns: 1fr auto; margin: 16px 0 10px; gap: 6px 0; }
 .totals dt, .totals dd { margin: 0; }
 .totals dd { text-align: right; font-weight: 700; }
@@ -283,6 +288,7 @@ button.product:active { transform: scale(.98); }
 .r-title { font-size: 17px; font-weight: 800; }
 .r-line { border-top: 1px dashed #000; margin: 8px 0; }
 .r-row { display: flex; justify-content: space-between; gap: 10px; }
+.r-address { text-align: right; overflow-wrap: anywhere; }
 .r-item { margin-bottom: 5px; }
 .r-total { font-weight: 800; font-size: 15px; margin: 4px 0; }
 .r-cancelled { font-weight: 800; font-size: 16px; margin-top: 6px; }

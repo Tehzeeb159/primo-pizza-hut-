@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { ORDER_TYPES } from '../lib/constants.js';
 
 // Each line keeps a copy of the name, price and cost at the time of sale,
 // so later menu edits never change old orders.
@@ -32,6 +33,9 @@ const orderSchema = new mongoose.Schema(
     discount: { type: Number, default: 0 },
     total: { type: Number, required: true },
     paymentMethod: { type: String, required: true },
+    orderType: { type: String, enum: ORDER_TYPES, default: 'service', index: true }, // service (dine-in), takeaway, delivery
+    customerPhone: { type: String, default: '' }, // required for delivery
+    deliveryAddress: { type: String, default: '' },
     status: { type: String, enum: ['completed', 'cancelled'], default: 'completed', index: true },
     cancelReason: { type: String, default: '' },
     cancelledAt: { type: Date },

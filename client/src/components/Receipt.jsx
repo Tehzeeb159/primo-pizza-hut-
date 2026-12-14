@@ -5,6 +5,17 @@ export function paymentLabel(settings, key) {
   return settings.paymentMethods.find((m) => m.key === key)?.label || key;
 }
 
+export const ORDER_TYPES = [
+  { key: 'service', label: 'Service' },
+  { key: 'takeaway', label: 'Take Away' },
+  { key: 'delivery', label: 'Delivery' },
+];
+
+/** Label for an order's type. Orders saved before order types existed have none, so they show nothing. */
+export function orderTypeLabel(key) {
+  return ORDER_TYPES.find((t) => t.key === key)?.label || '';
+}
+
 /** Customer receipt. Only this part is printed (see @media print in styles.css). */
 export default function Receipt({ order }) {
   const { settings } = useAuth();
@@ -19,6 +30,9 @@ export default function Receipt({ order }) {
       <div className="r-row"><span>Order</span><b>{order.orderNo}</b></div>
       <div className="r-row"><span>Date</span><span>{fmtDateTime(order.createdAt)}</span></div>
       <div className="r-row"><span>Cashier</span><span>{order.cashierName}</span></div>
+      {order.orderType && <div className="r-row"><span>Type</span><b>{orderTypeLabel(order.orderType)}</b></div>}
+      {order.customerPhone && <div className="r-row"><span>Phone</span><span>{order.customerPhone}</span></div>}
+      {order.deliveryAddress && <div className="r-row"><span>Address</span><span className="r-address">{order.deliveryAddress}</span></div>}
       {order.pricing === 'member' && <div className="r-row"><span>Pricing</span><span>Membership Card</span></div>}
       <div className="r-line" />
       {order.items.map((l, i) => (

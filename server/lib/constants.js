@@ -1,5 +1,7 @@
 export const ROLES = ['admin', 'cashier'];
 
+export const ORDER_TYPES = ['service', 'takeaway', 'delivery'];
+
 export const EXPENSE_CATEGORIES = [
   { key: 'salaries', label: 'Staff Salaries' },
   { key: 'electricity', label: 'Electricity' },
